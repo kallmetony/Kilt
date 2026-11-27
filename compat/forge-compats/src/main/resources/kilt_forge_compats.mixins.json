@@ -8,6 +8,7 @@
         "cyclopscore.ModBaseMixin",
         "littletiles.EntityMixin",
         "quark.ConcretePowderBlockMixin",
+        "structurize.ServerFutureProcessorMixin",
         "structure_gel.StructureTemplateMixin",
         "thirst.PotionItemMixin"
     ],
