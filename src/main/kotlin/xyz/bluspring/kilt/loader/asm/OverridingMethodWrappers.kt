@@ -16,7 +16,6 @@ import xyz.bluspring.kilt.loader.remap.KiltRemapper
 import xyz.bluspring.kilt.loader.remap.fixers.mixin.MixinRemapper
 import xyz.bluspring.kilt.util.AnnotationHelper
 import xyz.bluspring.kilt.util.KiltHelper
-import java.io.ByteArrayOutputStream
 import java.nio.file.*
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.function.Predicate
@@ -33,7 +32,7 @@ object OverridingMethodWrappers {
 
     @JvmStatic
     val mixins = mutableListOf<String>()
-    private val classCache = mutableMapOf<Path, ClassNode>()
+    private val classCache = mutableMapOf<Path, ClassNode?>()
 
     var enhancedMojangRemapper: KiltEnhancedRemapper? = KiltRemapper.enhancedMojangRemapper
         private set
@@ -186,17 +185,15 @@ object OverridingMethodWrappers {
     // Based on ClassProviderImpl.
     private fun getClassInfo(name: Path): ClassNode? {
         if (!classCache.containsKey(name)) {
-            val stream = Files.newInputStream(name)
-            val byteArray = ByteArrayOutputStream()
-            val buf = ByteArray(0x100)
-            var cnt = 0
-            while ((stream.read(buf, 0, buf.size).also { cnt = it }) != -1) {
-                byteArray.write(buf, 0, cnt)
+            // A mod jar may ship a .class entry that is not a valid class file; ASM throws on it.
+            // Such an entry can't override finalizeSpawn anyway, so skip it instead of failing the launch.
+            classCache[name] = try {
+                val reader = ClassReader(Files.readAllBytes(name))
+                ClassNode().also { reader.accept(it, ClassReader.SKIP_CODE) }
+            } catch (e: Exception) {
+                Kilt.logger.warn("Skipping unreadable class file {} ({})", name.toUri(), e.toString())
+                null
             }
-            val reader = ClassReader(byteArray.toByteArray())
-            val node = ClassNode()
-            reader.accept(node, ClassReader.SKIP_CODE)
-            classCache[name] = node
         }
         return classCache[name]
     }
