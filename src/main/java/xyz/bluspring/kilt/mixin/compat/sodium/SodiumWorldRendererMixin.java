@@ -18,13 +18,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.bluspring.kilt.injections.client.renderer.LevelRendererInjection;
 import xyz.bluspring.kilt.mixin.LevelRendererAccessor;
 
+// Kilt: Sodium only calls renderLayer for solid (twice, solid + cutout) and translucent, so injecting there
+// never fired the cutout_mipped/cutout/tripwire stages and fired AFTER_SOLID twice, before drawing.
+// drawChunkLayer is called once per vanilla chunk layer, so dispatch at its end (matching Forge's "after" semantics).
 @IfModLoaded("sodium")
 @Mixin(SodiumWorldRenderer.class)
 @Pseudo
 public abstract class SodiumWorldRendererMixin {
     @IfModLoaded(value = "sodium", maxVersion = "0.5.8")
     @Dynamic
-    @Inject(method = "drawChunkLayer", at = @At(value = "INVOKE", target = "Lme/jellysquid/mods/sodium/client/render/chunk/RenderSectionManager;renderLayer(Lme/jellysquid/mods/sodium/client/render/chunk/ChunkRenderMatrices;Lme/jellysquid/mods/sodium/client/render/chunk/terrain/TerrainRenderPass;DDD)V", shift = At.Shift.BEFORE, remap = false), remap = false)
+    @Inject(method = "drawChunkLayer", at = @At("TAIL"), remap = false)
     public void kilt$sodiumDispatchRenderEventBasedOnType(RenderType renderLayer, PoseStack matrixStack, double x, double y, double z, CallbackInfo ci) {
         var stage = RenderLevelStageEvent.Stage.fromRenderType(renderLayer);
 
@@ -43,7 +46,7 @@ public abstract class SodiumWorldRendererMixin {
 
     @IfModLoaded(value = "sodium", minVersion = "0.5.9")
     @Dynamic
-    @Inject(method = "drawChunkLayer", at = @At(value = "INVOKE", target = "Lme/jellysquid/mods/sodium/client/render/chunk/RenderSectionManager;renderLayer(Lme/jellysquid/mods/sodium/client/render/chunk/ChunkRenderMatrices;Lme/jellysquid/mods/sodium/client/render/chunk/terrain/TerrainRenderPass;DDD)V", shift = At.Shift.BEFORE, remap = false), remap = false)
+    @Inject(method = "drawChunkLayer", at = @At("TAIL"), remap = false)
     public void kilt$sodiumDispatchRenderEventBasedOnType(RenderType renderLayer, ChunkRenderMatrices matrices, double x, double y, double z, CallbackInfo ci) {
         var stage = RenderLevelStageEvent.Stage.fromRenderType(renderLayer);
 
