@@ -137,7 +137,7 @@
     "async": "*",
     "creativecore": "<2.12.41",
     "embeddium": "*",
-    "flywheel": "<1.0.6"
+    "flywheel": ">=1.0.0- <1.0.6"
   },
   "accessWidener": "kilt.accesswidener"
 }
